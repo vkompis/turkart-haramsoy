@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.js"></script>
-<script src="data.js?v=202611280322"></script>
-<script src="ikon.js?v=202611280322"></script>
+<script src="data.js?v=202611280325"></script>
+<script src="ikon.js?v=202611280325"></script>
 <style>
   :root {
     --ink: #2B211E; --muted: #6b625e; --line: #e4e0db; --paper: #FAF8F5;
@@ -80,6 +80,7 @@
     border: 1px dashed var(--ink); background: #fff; color: var(--ink); cursor: pointer;
   }
   .planknapp[hidden] { display: none; }
+  header p.tips { display: block; margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
   #planlegg { overflow-y: auto; flex: 1; }
   #planlegg[hidden] { display: none; }
   #planlegg .topp { padding: 14px 18px 4px; }
@@ -199,6 +200,7 @@
       <button data-f="sykkel" aria-pressed="false">Sykkel</button>
     </div>
     <button id="planknapp" class="planknapp" type="button">Lag eigen tur</button>
+    <p class="tips" id="tips">Tips: Hald inne Ctrl og dra i kartet for å rotere og vippe det.</p>
   </header>
   <button id="lukkpanel" type="button" aria-label="Skjul turpanelet"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 
@@ -277,6 +279,7 @@ const MOBIL = window.matchMedia('(max-width: 700px)').matches;
 // Telefon og nettbrett (berøringsskjerm utan mus): turpanelet er lukka ved oppstart
 const KOLLAPS = MOBIL || window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 if (KOLLAPS) document.body.classList.add('kollaps');
+if (KOLLAPS) $('tips').textContent = 'Tips: Bruk to fingrar for å rotere og vippe kartet.';
 const panelOpe = () => document.body.classList.contains('panel-ope');
 const venstrePad = (ekstra = 0) => (!KOLLAPS || panelOpe()) ? 400 + ekstra : 40;
 let planPunktData = { type: 'FeatureCollection', features: [] };
