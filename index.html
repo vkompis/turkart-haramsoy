@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.js"></script>
-<script src="data.js?v=202611280258"></script>
-<script src="ikon.js?v=202611280258"></script>
+<script src="data.js?v=202611280307"></script>
+<script src="ikon.js?v=202611280307"></script>
 <style>
   :root {
     --ink: #2B211E; --muted: #6b625e; --line: #e4e0db; --paper: #FAF8F5;
@@ -127,7 +127,9 @@
   .stipopup strong { margin-bottom: 4px; }
   .stipopup .poptittel { font-size: 14px; margin-bottom: 2px; }
   .stipopup .popunder { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
-  .stipopup .lagtur { margin-top: 6px; justify-content: center; border: 1px solid var(--ink); border-radius: 6px; padding: 6px 8px; }
+  .stipopup .planrad { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .stipopup .planrad span { width: 100%; color: var(--muted); font-size: 12px; }
+  .stipopup .lagtur { flex: 1; justify-content: center; border: 1px solid var(--ink); border-radius: 6px; padding: 5px 6px; font-size: 12px; }
   .stipopup button { display: flex; gap: 8px; align-items: center; text-align: left; background: none; border: 0; padding: 5px 2px; cursor: pointer; font: inherit; color: var(--ink); }
   .stipopup button:hover { background: #f1ece6; }
   .stipopup .prikk { flex: none; width: 10px; height: 10px; margin: 0; }
@@ -206,7 +208,7 @@
     <div class="topp">
       <button class="tilbakeknapp" id="plan-tilbake" type="button">← Alle turar</button>
       <h2>Lag eigen tur</h2>
-      <p class="hjelp">Vel start og mål, og legg gjerne til stader du vil innom. Kartet finn kortaste veg langs stiane.</p>
+      <p class="hjelp">Vel start og mål, og legg gjerne til stader du vil innom. Du kan òg trykkje på ein sti eller eit turmål i kartet og velje «Start her», «Via her» eller «Mål her». Kartet finn kortaste veg langs stiane.</p>
     </div>
     <div class="planskjema">
       <label>Start<select id="p-start"></select></label>
@@ -383,7 +385,7 @@ function skjulMapboxStiar() {
 }
 // ───────────── Klikk i kartet ─────────────
 // Klikkområdet er større enn sjølve symbolet, så ein treng ikkje treffe heilt nøyaktig (større på berøringsskjerm).
-const KLIKK_PUNKT = KOLLAPS ? 18 : 12, KLIKK_STI = KOLLAPS ? 12 : 7;
+const KLIKK_PUNKT = KOLLAPS ? 18 : 12, KLIKK_STI = KOLLAPS ? 14 : 9;
 const PUNKTLAG = ['turmal', 'fasilitetar', 'parkering'];   // i prioritert rekkjefølgje
 function finnTreff(pt) {
   const boks = px => [[pt.x - px, pt.y - px], [pt.x + px, pt.y + px]];
@@ -413,7 +415,7 @@ map.once('load', () => {
     else if (id === 'parkering') turPopup(f.geometry.coordinates, 'Parkering: ' + p.name + plassar(p.capacity), p.turar, 'Turar som startar her', '');
     else if (id === 'fasilitetar') new mapboxgl.Popup({ offset: 14 }).setLngLat(f.geometry.coordinates)
       .setText((p.name && p.name !== FASILITET[p.type] ? `${FASILITET[p.type]}: ${p.name}` : FASILITET[p.type]) + plassar(p.capacity)).addTo(map);
-    else turPopup(e.lngLat, null, p.turar, 'Turar som går her', 'Ingen merkte turar her');
+    else turPopup(e.lngLat, null, p.turar, 'Turar som går her', 'Ingen merkte turar her', null, e.lngLat);
   });
   lesAdresse();
 });
@@ -558,7 +560,7 @@ function zoomØya() {
 }
 
 // Popup med namn og turliste (for sti, turmål og parkering)
-function turPopup(lngLat, tittel, turar, medTurar, utanTurar, malNamn) {
+function turPopup(lngLat, tittel, turar, medTurar, utanTurar, malNamn, stiPunkt) {
   const ids = String(turar || '').split(',').filter(Boolean).map(Number);
   const div = document.createElement('div');
   div.className = 'stipopup';
@@ -578,16 +580,20 @@ function turPopup(lngLat, tittel, turar, medTurar, utanTurar, malNamn) {
       b.addEventListener('click', () => { popup.remove(); velTur(f.properties.id); });
       div.appendChild(b);
     });
-  // Turmål: snarveg til «Lag eigen tur» med staden som mål
-  const stad = malNamn && NETT.stader.find(s => s.gruppe === 'Turmål' && s.namn === malNamn);
-  if (stad) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lagtur';
-    b.textContent = 'Lag eigen tur hit';
-    b.addEventListener('click', () => {
-      popup.remove(); aktivTur = null; stoppAnim(); nullstillRute();
-      $('p-mal').value = stad.id; visModus('plan'); opnePanel(true); visPlanPunkt();
-    });
-    div.appendChild(b);
+  // Bruk staden (eller punktet på stien) i «Lag eigen tur»
+  if (NETT.stader.length && (malNamn || stiPunkt)) {
+    const rad = document.createElement('div'); rad.className = 'planrad';
+    const t = document.createElement('span'); t.textContent = 'Lag eigen tur:'; rad.appendChild(t);
+    for (const [kva, tekst] of [['start', 'Start her'], ['via', 'Via her'], ['mal', 'Mål her']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'lagtur'; b.textContent = tekst;
+      b.addEventListener('click', () => {
+        const stad = malNamn && NETT.stader.find(s => s.gruppe === 'Turmål' && s.namn === malNamn);
+        const id = stad ? stad.id : lagEigePunkt([stiPunkt.lng, stiPunkt.lat]);
+        popup.remove(); brukIPlan(kva, id);
+      });
+      rad.appendChild(b);
+    }
+    div.appendChild(rad);
   }
   const popup = new mapboxgl.Popup({ offset: 10, maxWidth: '280px' }).setLngLat(lngLat).setDOMContent(div).addTo(map);
 }
@@ -636,6 +642,84 @@ NETT.kantar.forEach(([a, b, , , , c], i) => {
   (NABO[a] = NABO[a] || []).push([i, b, false]); (NABO[b] = NABO[b] || []).push([i, a, true]);
 });
 const STAD = Object.fromEntries(NETT.stader.map(s => [s.id, s]));
+
+// Punkt brukaren har lagt inn ved å trykkje på ein sti i kartet. Dei ligg på ein kant (eit stistykke),
+// og når ein rute blir rekna ut, blir kanten mellombels delt i to der punktet ligg.
+const EIGNE = {};
+let eigneTal = 0;
+const KX = 111320 * Math.cos(62.64 * Math.PI / 180), KY = 110540;   // meter per grad
+function nærastePåNettet(ll) {
+  let best = null;
+  NETT.kantar.forEach((k, i) => {
+    const c = k[5]; let s = 0;
+    const tot = c.reduce((a, p, j) => j ? a + Math.hypot((p[0] - c[j - 1][0]) * KX, (p[1] - c[j - 1][1]) * KY) : 0, 0);
+    for (let j = 1; j < c.length; j++) {
+      const ax = (c[j - 1][0] - ll[0]) * KX, ay = (c[j - 1][1] - ll[1]) * KY;
+      const bx = (c[j][0] - ll[0]) * KX, by = (c[j][1] - ll[1]) * KY;
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      const d = Math.hypot(ax + t * dx, ay + t * dy), seg = Math.sqrt(L2);
+      if (!best || d < best.d) best = { d, kant: i, f: tot ? (s + t * seg) / tot : 0,
+        pos: [c[j - 1][0] + t * (c[j][0] - c[j - 1][0]), c[j - 1][1] + t * (c[j][1] - c[j - 1][1])] };
+      s += seg;
+    }
+  });
+  return best;
+}
+function lagEigePunkt(ll, id) {
+  const p = nærastePåNettet(ll);
+  if (!p) return null;
+  // Gje punktet namn etter næraste kjende stad
+  let nær = null, nd = Infinity;
+  for (const s of NETT.stader) { const q = NODEPOS[s.node]; const d = Math.hypot((q[0] - p.pos[0]) * KX, (q[1] - p.pos[1]) * KY); if (d < nd) { nd = d; nær = s; } }
+  id = id || 'x' + p.pos[0].toFixed(5) + '_' + p.pos[1].toFixed(5);
+  if (EIGNE[id]) return id;
+  eigneTal++;
+  EIGNE[id] = { ...p, namn: nd < 60 ? 'Ved ' + nær.namn : nd < 1500 ? 'Punkt nær ' + nær.namn : 'Punkt i kartet ' + eigneTal };
+  document.querySelectorAll('#planlegg select').forEach(s => leggEigneIValg(s));
+  return id;
+}
+function leggEigneIValg(sel) {
+  let og = sel.querySelector('optgroup[data-eigne]');
+  if (!og) { og = document.createElement('optgroup'); og.label = 'Punkt i kartet'; og.dataset.eigne = '1'; sel.insertBefore(og, sel.options[1] ? sel.options[1].parentNode : null); }
+  for (const [id, p] of Object.entries(EIGNE)) if (!og.querySelector(`option[value="${id}"]`)) og.appendChild(new Option(p.namn, id));
+}
+const posFor = id => STAD[id] ? NODEPOS[STAD[id].node] : EIGNE[id] && EIGNE[id].pos;
+const namnFor = id => STAD[id] ? STAD[id].namn : EIGNE[id] ? EIGNE[id].namn : '';
+function delLinje(c, f) {
+  const cum = [0];
+  for (let j = 1; j < c.length; j++) cum.push(cum[j - 1] + Math.hypot((c[j][0] - c[j - 1][0]) * KX, (c[j][1] - c[j - 1][1]) * KY));
+  const mål = f * cum[cum.length - 1];
+  let j = cum.findIndex(x => x >= mål); if (j < 1) j = 1;
+  const r = (mål - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
+  const P = [c[j - 1][0] + (c[j][0] - c[j - 1][0]) * r, c[j - 1][1] + (c[j][1] - c[j - 1][1]) * r];
+  return [[...c.slice(0, j), P], [P, ...c.slice(j)]];
+}
+function delZ(z, f) {
+  const x = f * (z.length - 1), i = Math.floor(x), zi = z[i] + ((z[i + 1] ?? z[i]) - z[i]) * (x - i);
+  return [[...z.slice(0, i + 1), zi], [zi, ...z.slice(i + 1)]];
+}
+// Lagar mellombelse nodar for eigne punkt; returnerer node-id-ane og ein funksjon som ryddar opp
+function førebuNodar(idar) {
+  const n0 = NETT.kantar.length, rørt = new Set();
+  const nodar = idar.map(id => {
+    if (STAD[id]) return STAD[id].node;
+    const p = EIGNE[id], v = 'v_' + id;
+    if (NABO[v]) return v;
+    const [a, b, len, forbod, veg, c, z] = NETT.kantar[p.kant];
+    const [c1, c2] = delLinje(c, p.f), [z1, z2] = delZ(z, p.f);
+    const i1 = NETT.kantar.push([a, v, len * p.f, forbod, veg, c1, z1]) - 1;
+    const i2 = NETT.kantar.push([v, b, len * (1 - p.f), forbod, veg, c2, z2]) - 1;
+    NABO[a].push([i1, v, true]); NABO[b].push([i2, v, false]);
+    NABO[v] = [[i1, a, false], [i2, b, true]];
+    rørt.add(a); rørt.add(b); rørt.add(v);
+    return v;
+  });
+  return { nodar, rydd() {
+    NETT.kantar.length = n0;
+    for (const x of rørt) { if (String(x).startsWith('v_')) delete NABO[x]; else NABO[x] = NABO[x].filter(([i]) => i < n0); }
+  } };
+}
 const LIA_MIN = 165;                       // Lia åleine: 2½–3 timar
 function hekketid(d = new Date()) { const m = d.getMonth() + 1; return m >= 5 && m <= 7; }
 function kortaste(fra, til) {
@@ -657,7 +741,11 @@ function kortaste(fra, til) {
   while (n != fra) { const [u, i, snu] = forrige[n]; steg.unshift([i, snu]); n = String(u); }
   return steg;
 }
-function byggRute(nodar) {
+function byggRute(idar) {
+  const { nodar, rydd } = førebuNodar(idar);
+  try { return byggRuteNodar(nodar); } finally { rydd(); }
+}
+function byggRuteNodar(nodar) {
   const coords = [], pr = []; let d = 0, lia = 0, veg = false, fortau = false;
   for (let j = 0; j < nodar.length - 1; j++) {
     const s = kortaste(nodar[j], nodar[j + 1]);
@@ -690,6 +778,7 @@ function fyllStader(sel, tekst) {
       .forEach(s => og.appendChild(new Option(s.namn, s.id)));
     sel.appendChild(og);
   }
+  if (Object.keys(EIGNE).length) leggEigneIValg(sel);
 }
 fyllStader($('p-start'), 'Vel start …'); fyllStader($('p-mal'), 'Vel mål …');
 function leggTilVia(verdi = '') {
@@ -717,7 +806,7 @@ function planIdar() {
 }
 function settPlanPunkt(liste) {
   planPunktData = { type: 'FeatureCollection', features: liste.map(([id, nr]) =>
-    ({ type: 'Feature', properties: { nr }, geometry: { type: 'Point', coordinates: NODEPOS[STAD[id].node] } })) };
+    ({ type: 'Feature', properties: { nr }, geometry: { type: 'Point', coordinates: posFor(id) } })) };
   if (map.getSource('planpunkt')) map.getSource('planpunkt').setData(planPunktData);
 }
 function visPlanPunkt() {
@@ -726,6 +815,16 @@ function visPlanPunkt() {
   via.forEach((v, i) => l.push([v, String(i + 1)]));
   if (mal && mal !== start) l.push([mal, 'M']);
   settPlanPunkt(l);
+}
+function brukIPlan(kva, id) {
+  aktivTur = null; stoppAnim(); nullstillRute();
+  if (kva === 'start') $('p-start').value = id;
+  else if (kva === 'mal') $('p-mal').value = id;
+  else {
+    const tom = [...$('p-via').querySelectorAll('select')].find(s => !s.value);
+    if (tom) tom.value = id; else leggTilVia(id);
+  }
+  visModus('plan'); opnePanel(true); visPlanPunkt(); melding('');
 }
 function melding(t) { const m = $('p-melding'); m.hidden = !t; m.textContent = t || ''; }
 
@@ -736,13 +835,13 @@ function lagEigenTur() {
   if (!mal && !rund) return melding('Vel mål, eller kryss av for rundtur.');
   const stopp = [start, ...via, ...(mal ? [mal] : [])];
   const idar = rund ? [...stopp, start] : stopp;
-  const r = byggRute(idar.map(id => STAD[id].node));
+  const r = byggRute(idar);
   if (!r) return melding(stopp.length < 2 || stopp.every(x => x === start)
     ? 'Vel mål eller legg til viapunkt, så turen går ein stad.' : 'Fann inga rute mellom desse stadene.');
   melding('');
   const namn = rund
-    ? 'Rundtur frå ' + STAD[start].namn + ' via ' + stopp.slice(1).map(v => STAD[v].namn).join(', ')
-    : idar.map(id => STAD[id].namn).join(' → ');
+    ? 'Rundtur frå ' + namnFor(start) + ' via ' + stopp.slice(1).map(namnFor).join(', ')
+    : idar.map(namnFor).join(' → ');
   const merk = [];
   if (r.lia) merk.push('Ruta går gjennom Lia. Lia er ulendt med klatring på alle fire, berre for folk i god form. Ferdselsforbod 1. mai til 31. juli (Haramsøya vestside naturreservat).');
   else if (hekketid()) merk.push('Lia er stengd no (ferdselsforbod 1. mai til 31. juli), så ruta går utanom.');
@@ -828,10 +927,11 @@ function avstand(a, b) {
 function lesAdresse() {
   const m = location.hash.match(/#tur=(\d+)/);
   if (m) return velTur(Number(m[1]));
-  const e = location.hash.match(/#eigen=([\w,]+)/);
+  const e = location.hash.match(/#eigen=([\w,.\-]+)/);
   if (e) {
     const del = e[1].split(','), rund = del[del.length - 1] === 'rund';
-    const idar = del.filter(x => STAD[x]);
+    del.filter(x => /^x[\d.]+_[\d.]+$/.test(x)).forEach(x => { const [lo, la] = x.slice(1).split('_').map(Number); lagEigePunkt([lo, la], x); });
+    const idar = del.filter(x => STAD[x] || EIGNE[x]);
     if (idar.length < 2) return;
     $('p-via').innerHTML = '';
     $('p-start').value = idar[0];
