@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.js"></script>
-<script src="data.js?v=202611280321"></script>
-<script src="ikon.js?v=202611280321"></script>
+<script src="data.js?v=202611280322"></script>
+<script src="ikon.js?v=202611280322"></script>
 <style>
   :root {
     --ink: #2B211E; --muted: #6b625e; --line: #e4e0db; --paper: #FAF8F5;
@@ -442,7 +442,10 @@ function leggTilLag() {
     filter: ['all', ['!', ['in', ['get', 'type'], ['literal', ['bilveg', 'fortau']]]], ['==', ['get', 'forbod'], 0]],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#E8762B',
-      'line-width': ['interpolate', ['linear'], ['zoom'], 12, ['+', 1, ['*', .4, ['get', 'pop']]], 16, ['+', 2.5, ['*', .9, ['get', 'pop']]]] } });
+      // dei minst brukte stiane (pop 0) er litt tynnare enn resten
+      'line-width': ['interpolate', ['linear'], ['zoom'],
+        12, ['match', ['get', 'pop'], 0, .65, ['+', 1, ['*', .4, ['get', 'pop']]]],
+        16, ['match', ['get', 'pop'], 0, 1.7, ['+', 2.5, ['*', .9, ['get', 'pop']]]]] } });
   map.addLayer({ id: 'stiar-forbod', type: 'line', source: 'stiar',
     filter: ['==', ['get', 'forbod'], 1],
     paint: { 'line-color': '#C0392B', 'line-width': 2, 'line-dasharray': [2, 1.5] } });
