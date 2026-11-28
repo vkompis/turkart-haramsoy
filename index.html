@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.js"></script>
-<script src="data.js?v=202611280316"></script>
-<script src="ikon.js?v=202611280316"></script>
+<script src="data.js?v=202611280321"></script>
+<script src="ikon.js?v=202611280321"></script>
 <style>
   :root {
     --ink: #2B211E; --muted: #6b625e; --line: #e4e0db; --paper: #FAF8F5;
@@ -675,7 +675,10 @@ function lagEigePunkt(ll, id) {
   id = id || 'x' + p.pos[0].toFixed(5) + '_' + p.pos[1].toFixed(5);
   if (EIGNE[id]) return id;
   eigneTal++;
-  EIGNE[id] = { ...p, namn: nd < 60 ? 'Ved ' + nær.namn : nd < 1500 ? 'Punkt nær ' + nær.namn : 'Punkt i kartet ' + eigneTal };
+  // Eintydige namn, så det ikkje blir to like val i listene (t.d. «Punkt nær Ullavegen 2»)
+  let namn = nd < 60 ? 'Ved ' + nær.namn : nd < 1500 ? 'Punkt nær ' + nær.namn : 'Punkt i kartet';
+  const like = Object.values(EIGNE).filter(e => e.grunnamn === namn).length;
+  EIGNE[id] = { ...p, grunnamn: namn, namn: like ? `${namn} ${like + 1}` : namn };
   document.querySelectorAll('#planlegg select').forEach(s => leggEigneIValg(s));
   return id;
 }
